@@ -1,8 +1,8 @@
 # GitHub to Trello Sync
 
-One-way sync tool that mirrors GitHub issues into Trello boards for visual project tracking. GitHub remains the source of truth; Trello is the visual layer.
+One-way sync tool that mirrors GitHub issues into Trello boards for visual project tracking. GitHub remains the source of truth while Trello is the visual layer.
 
-The tool **auto-creates a Trello board per repo** — no manual board setup required. Just list the repos you want to track and run it.
+The tool **auto-creates a Trello board per repo** with no manual board setup required. Just list the repos you want to track and run it.
 
 ## GitHub Action
 
