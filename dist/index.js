@@ -4705,6 +4705,7 @@ function wrappy (fn, cb) {
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.config = void 0;
+exports.parseRepos = parseRepos;
 exports.getRepos = getRepos;
 const DEFAULT_REPOS = [
     { owner: "4worlds4w-svg", repo: "github2trello" }

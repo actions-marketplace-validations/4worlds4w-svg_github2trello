@@ -4,7 +4,7 @@ const DEFAULT_REPOS: RepoConfig[] = [
   { owner: "4worlds4w-svg", repo: "github2trello" }
 ];
 
-function parseRepos(input: string): RepoConfig[] {
+export function parseRepos(input: string): RepoConfig[] {
   return input
     .split("\n")
     .map((line) => line.trim())
