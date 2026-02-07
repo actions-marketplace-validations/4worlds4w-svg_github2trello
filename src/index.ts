@@ -4,6 +4,16 @@ import { GitHubClient } from "./github";
 import { TrelloClient } from "./trello";
 import { SyncEngine } from "./sync";
 
+const isGitHubActions = !!process.env.GITHUB_ACTIONS;
+
+function setFailed(message: string): void {
+  if (isGitHubActions) {
+    console.log(`::error::${message}`);
+  }
+  console.error("Sync failed:", message);
+  process.exitCode = 1;
+}
+
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
@@ -25,6 +35,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error("Sync failed:", error);
-  process.exitCode = 1;
+  const message = error instanceof Error ? error.message : String(error);
+  setFailed(message);
 });

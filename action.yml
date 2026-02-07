@@ -1,0 +1,17 @@
+name: 'GitHub to Trello Sync'
+description: 'Sync GitHub issues to Trello boards. Auto-creates boards with Inbox/Backlog/Active/Blocked/Done lists.'
+author: '4worlds4w-svg'
+
+branding:
+  icon: 'refresh-cw'
+  color: 'blue'
+
+inputs:
+  repos:
+    description: 'Repos to sync as "owner/repo" (comma or newline separated). Defaults to current repo.'
+    required: false
+    default: '${{ github.repository }}'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'

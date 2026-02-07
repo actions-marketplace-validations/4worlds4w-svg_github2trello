@@ -4,9 +4,61 @@ One-way sync tool that mirrors GitHub issues into Trello boards for visual proje
 
 The tool **auto-creates a Trello board per repo** — no manual board setup required. Just list the repos you want to track and run it.
 
+## GitHub Action
+
+The easiest way to use this tool is as a GitHub Action.
+
+**Minimal (sync current repo):**
+
+```yaml
+- uses: 4worlds4w-svg/github2trello@v1
+  env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+    TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+```
+
+**Multiple repos:**
+
+```yaml
+- uses: 4worlds4w-svg/github2trello@v1
+  with:
+    repos: |
+      4worlds4w-svg/repo1
+      4worlds4w-svg/repo2
+  env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+    TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+```
+
+**Full workflow example (run on issue changes + daily schedule):**
+
+```yaml
+name: Sync to Trello
+on:
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled]
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: 4worlds4w-svg/github2trello@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+```
+
+Tokens are passed via `env:` — store them as repository secrets.
+
 ## How It Works
 
-1. You list GitHub repos in `src/config.ts`.
+1. You list GitHub repos in `src/config.ts` (or pass them via the `repos` input / `REPOS` env var).
 2. For each repo, the tool checks if a Trello board named `owner/repo` already exists.
    - If not, it creates the board with 5 lists: **Inbox**, **Backlog**, **Active**, **Blocked**, **Done**.
    - If yes, it reuses the existing board.
@@ -25,7 +77,7 @@ The tool **auto-creates a Trello board per repo** — no manual board setup requ
 
 5. Each card's description contains the GitHub Issue ID, making syncs **idempotent** — running it multiple times won't create duplicates.
 
-## Setup
+## CLI Setup
 
 ### 1. Install dependencies
 
@@ -54,20 +106,11 @@ TRELLO_TOKEN=your-trello-token
 
 ### 3. Add your repos
 
-Edit `src/config.ts` and list the repos you want to sync:
+Edit `src/config.ts` and list the repos you want to sync, or set the `REPOS` environment variable:
 
-```ts
-export const config: AppConfig = {
-  repos: [
-    { owner: "your-username", repo: "your-repo" },
-    { owner: "some-org", repo: "another-repo" },
-  ]
-};
+```bash
+REPOS="owner/repo1, owner/repo2" node dist/index.js
 ```
-
-- `owner` is the GitHub user or organization name.
-- `repo` is the repository name.
-- These correspond to the GitHub URL: `github.com/{owner}/{repo}`.
 
 ### Repo access rules
 
@@ -96,6 +139,12 @@ npm run build
 npm start
 ```
 
+**Build for GitHub Action:**
+
+```bash
+npm run build:action
+```
+
 ### What to expect on first run
 
 ```
@@ -113,10 +162,11 @@ On subsequent runs, existing boards and cards are reused — only changes are sy
 ```
 src/
   index.ts    — Entry point, loads env vars and kicks off sync
-  config.ts   — List of repos to sync
+  config.ts   — Repo config (env vars, Action input, or hardcoded default)
   types.ts    — TypeScript types
   github.ts   — GitHub API client (fetches issues)
   trello.ts   — Trello API client (boards, lists, cards)
   mapper.ts   — Maps issue state/labels to Trello lists
   sync.ts     — Core sync engine (board resolution + issue sync)
+action.yml    — GitHub Action metadata
 ```
