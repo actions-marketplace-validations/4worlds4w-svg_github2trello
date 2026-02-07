@@ -13,10 +13,11 @@ export type TrelloListIds = {
 
 export type AppConfig = {
   repos: RepoConfig[];
-  trello: {
-    boardId: string;
-    lists: TrelloListIds;
-  };
+};
+
+export type ResolvedBoard = {
+  boardId: string;
+  lists: TrelloListIds;
 };
 
 export type GitHubIssue = {

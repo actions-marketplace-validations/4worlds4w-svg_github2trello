@@ -1,34 +1,79 @@
 import { GitHubClient } from "./github";
 import { TrelloClient } from "./trello";
-import { AppConfig, GitHubIssue, TrelloCard } from "./types";
+import { RepoConfig, ResolvedBoard, GitHubIssue, TrelloCard, TrelloListIds } from "./types";
 import { mapIssueToList } from "./mapper";
 
 const ISSUE_ID_REGEX = /GitHub Issue ID:\s*(\d+)/i;
+
+const STANDARD_LISTS = ["Inbox", "Backlog", "Active", "Blocked", "Done"] as const;
 
 type CardIndex = Map<number, TrelloCard>;
 
 export class SyncEngine {
   private gitHub: GitHubClient;
   private trello: TrelloClient;
-  private config: AppConfig;
+  private repos: RepoConfig[];
 
-  constructor(params: { gitHub: GitHubClient; trello: TrelloClient; config: AppConfig }) {
+  constructor(params: { gitHub: GitHubClient; trello: TrelloClient; repos: RepoConfig[] }) {
     this.gitHub = params.gitHub;
     this.trello = params.trello;
-    this.config = params.config;
+    this.repos = params.repos;
   }
 
   async run(): Promise<void> {
-    const cards = await this.trello.getBoardCards(this.config.trello.boardId);
-    const cardIndex = this.buildCardIndex(cards);
+    for (const repo of this.repos) {
+      const repoFullName = `${repo.owner}/${repo.repo}`;
+      console.log(`Syncing ${repoFullName}...`);
 
-    for (const repo of this.config.repos) {
-      console.log(`Syncing ${repo.owner}/${repo.repo}...`);
+      const board = await this.resolveBoard(repoFullName);
+      const cards = await this.trello.getBoardCards(board.boardId);
+      const cardIndex = this.buildCardIndex(cards);
+
       const issues = await this.gitHub.fetchIssues(repo);
       for (const issue of issues) {
-        await this.syncIssue(issue, repo.owner, repo.repo, cardIndex);
+        await this.syncIssue(issue, repoFullName, board.lists, cardIndex);
       }
     }
+  }
+
+  private async resolveBoard(repoFullName: string): Promise<ResolvedBoard> {
+    const boards = await this.trello.getMyBoards();
+    const existing = boards.find((b) => b.name === repoFullName);
+
+    let boardId: string;
+
+    if (existing) {
+      console.log(`Found existing board "${repoFullName}".`);
+      boardId = existing.id;
+    } else {
+      console.log(`Creating board "${repoFullName}"...`);
+      const created = await this.trello.createBoard(repoFullName);
+      boardId = created.id;
+
+      for (const listName of STANDARD_LISTS) {
+        await this.trello.createList(boardId, listName);
+      }
+      console.log("Created board with standard lists.");
+    }
+
+    const rawLists = await this.trello.getBoardLists(boardId);
+    const listsByName = new Map(rawLists.map((l) => [l.name.toLowerCase(), l.id]));
+
+    const lists: TrelloListIds = {
+      inbox: listsByName.get("inbox")!,
+      backlog: listsByName.get("backlog")!,
+      active: listsByName.get("active")!,
+      blocked: listsByName.get("blocked")!,
+      done: listsByName.get("done")!,
+    };
+
+    for (const [key, value] of Object.entries(lists)) {
+      if (!value) {
+        throw new Error(`Board "${repoFullName}" is missing the "${key}" list.`);
+      }
+    }
+
+    return { boardId, lists };
   }
 
   private buildCardIndex(cards: TrelloCard[]): CardIndex {
@@ -65,12 +110,11 @@ export class SyncEngine {
 
   private async syncIssue(
     issue: GitHubIssue,
-    owner: string,
-    repo: string,
+    repoFullName: string,
+    lists: TrelloListIds,
     cardIndex: CardIndex
   ): Promise<void> {
-    const repoFullName = `${owner}/${repo}`;
-    const listId = mapIssueToList(issue, this.config.trello.lists);
+    const listId = mapIssueToList(issue, lists);
     const description = this.buildDescription(issue, repoFullName);
     const existing = cardIndex.get(issue.id);
 

@@ -69,6 +69,60 @@ export class TrelloClient {
     return (await response.json()) as TrelloCard;
   }
 
+  async getMyBoards(): Promise<Array<{ id: string; name: string }>> {
+    const url = new URL(`${TRELLO_API_BASE}/members/me/boards`);
+    url.searchParams.set("fields", "id,name");
+    this.attachAuth(url);
+
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch boards: ${response.status} ${response.statusText}`);
+    }
+
+    return (await response.json()) as Array<{ id: string; name: string }>;
+  }
+
+  async createBoard(name: string): Promise<{ id: string; name: string }> {
+    const url = new URL(`${TRELLO_API_BASE}/boards`);
+    url.searchParams.set("name", name);
+    url.searchParams.set("defaultLists", "false");
+    this.attachAuth(url);
+
+    const response = await fetch(url, { method: "POST" });
+    if (!response.ok) {
+      throw new Error(`Failed to create board: ${response.status} ${response.statusText}`);
+    }
+
+    return (await response.json()) as { id: string; name: string };
+  }
+
+  async getBoardLists(boardId: string): Promise<Array<{ id: string; name: string }>> {
+    const url = new URL(`${TRELLO_API_BASE}/boards/${boardId}/lists`);
+    url.searchParams.set("fields", "id,name");
+    this.attachAuth(url);
+
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch board lists: ${response.status} ${response.statusText}`);
+    }
+
+    return (await response.json()) as Array<{ id: string; name: string }>;
+  }
+
+  async createList(boardId: string, name: string): Promise<{ id: string; name: string }> {
+    const url = new URL(`${TRELLO_API_BASE}/lists`);
+    url.searchParams.set("name", name);
+    url.searchParams.set("idBoard", boardId);
+    this.attachAuth(url);
+
+    const response = await fetch(url, { method: "POST" });
+    if (!response.ok) {
+      throw new Error(`Failed to create list: ${response.status} ${response.statusText}`);
+    }
+
+    return (await response.json()) as { id: string; name: string };
+  }
+
   private attachAuth(url: URL): void {
     url.searchParams.set("key", this.key);
     url.searchParams.set("token", this.token);

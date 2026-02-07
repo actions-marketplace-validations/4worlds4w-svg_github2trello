@@ -20,7 +20,7 @@ async function main(): Promise<void> {
   const gitHub = new GitHubClient(gitHubToken);
   const trello = new TrelloClient(trelloKey, trelloToken);
 
-  const syncEngine = new SyncEngine({ gitHub, trello, config });
+  const syncEngine = new SyncEngine({ gitHub, trello, repos: config.repos });
   await syncEngine.run();
 }
 
