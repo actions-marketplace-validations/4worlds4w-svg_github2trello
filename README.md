@@ -155,7 +155,7 @@ Created card for issue #1 in your-username/your-repo.
 Created card for issue #2 in your-username/your-repo.
 ```
 
-On subsequent runs, existing boards and cards are reused — only changes are synced.
+On subsequent runs, existing boards and cards are reused while only changes are synced.
 
 ## Project Structure
 
